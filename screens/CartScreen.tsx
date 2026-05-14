@@ -1,5 +1,16 @@
-import React from 'react';
-import {View, Text, StyleSheet, ScrollView, Image} from 'react-native';
+import React, {useState} from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  Image,
+  LayoutAnimation,
+  Platform,
+  UIManager,
+  TouchableOpacity,
+} from 'react-native';
+
 import {useNavigation} from '@react-navigation/native';
 import {useDispatch, useSelector} from 'react-redux';
 
@@ -11,12 +22,17 @@ import {RootState} from '../store/store';
 import {removeItem, updateQuantity} from '../store/cartSlice';
 import {useTheme} from '../context/ThemeContext';
 
+if (Platform.OS === 'android') {
+  UIManager.setLayoutAnimationEnabledExperimental?.(true);
+}
+
 const CartScreen = () => {
   const navigation = useNavigation<any>();
   const dispatch = useDispatch();
   const {colors} = useTheme();
 
   const cart = useSelector((state: RootState) => state.cart);
+  const [expandedItemId, setExpandedItemId] = useState<number | null>(null);
 
   const subtotal = cart.reduce((sum, item) => {
     const price = Number(item.price.replace('$', ''));
@@ -25,6 +41,11 @@ const CartScreen = () => {
 
   const delivery = cart.length > 0 ? 5.99 : 0;
   const total = subtotal + delivery;
+
+  const toggleDetails = (id: number) => {
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    setExpandedItemId(currentId => (currentId === id ? null : id));
+  };
 
   return (
     <View style={[styles.screen, {backgroundColor: colors.background}]}>
@@ -39,75 +60,101 @@ const CartScreen = () => {
           </Text>
         ) : (
           <>
-            {cart.map(item => (
-              <View key={item.id} style={styles.cartItem}>
-                {item.imageUrl ? (
-                  <Image source={{uri: item.imageUrl}} style={styles.image} />
-                ) : (
-                  <View style={[styles.image, {backgroundColor: colors.card}]} />
-                )}
+            {cart.map(item => {
+              const isExpanded = expandedItemId === item.id;
 
-                <View style={styles.info}>
-                  <Text style={[styles.name, {color: colors.text}]}>
-                    {item.title}
-                  </Text>
+              return (
+                <TouchableOpacity
+                  key={item.id}
+                  activeOpacity={0.9}
+                  onPress={() => toggleDetails(item.id)}>
+                  <View style={styles.cartItem}>
+                    {item.imageUrl ? (
+                      <Image source={{uri: item.imageUrl}} style={styles.image} />
+                    ) : (
+                      <View style={[styles.image, {backgroundColor: colors.card}]} />
+                    )}
 
-                  <Text style={[styles.price, {color: colors.secondaryText}]}>
-                    {item.price}
-                  </Text>
+                    <View style={styles.info}>
+                      <Text style={[styles.name, {color: colors.text}]}>
+                        {item.title}
+                      </Text>
 
-                  <View style={styles.quantityRow}>
+                      <Text style={[styles.price, {color: colors.secondaryText}]}>
+                        {item.price}
+                      </Text>
+
+                      <View style={styles.quantityRow}>
+                        <Text
+                          style={[
+                            styles.qtyButton,
+                            {
+                              color: colors.text,
+                              borderColor: colors.card,
+                            },
+                          ]}
+                          onPress={() =>
+                            dispatch(
+                              updateQuantity({
+                                id: item.id,
+                                quantity: Math.max(1, item.quantity - 1),
+                              }),
+                            )
+                          }>
+                          -
+                        </Text>
+
+                        <Text style={[styles.qty, {color: colors.text}]}>
+                          {item.quantity}
+                        </Text>
+
+                        <Text
+                          style={[
+                            styles.qtyButton,
+                            {
+                              color: colors.text,
+                              borderColor: colors.card,
+                            },
+                          ]}
+                          onPress={() =>
+                            dispatch(
+                              updateQuantity({
+                                id: item.id,
+                                quantity: item.quantity + 1,
+                              }),
+                            )
+                          }>
+                          +
+                        </Text>
+                      </View>
+
+                      {isExpanded && (
+                        <View
+                          style={[
+                            styles.detailsBox,
+                            {backgroundColor: colors.card},
+                          ]}>
+                          <Text
+                            style={[
+                              styles.detailsText,
+                              {color: colors.secondaryText},
+                            ]}>
+                            This cart item is managed by Redux. Tap the item to
+                            collapse this animated section.
+                          </Text>
+                        </View>
+                      )}
+                    </View>
+
                     <Text
-                      style={[
-                        styles.qtyButton,
-                        {
-                          color: colors.text,
-                          borderColor: colors.card,
-                        },
-                      ]}
-                      onPress={() =>
-                        dispatch(
-                          updateQuantity({
-                            id: item.id,
-                            quantity: Math.max(1, item.quantity - 1),
-                          }),
-                        )
-                      }>
-                      -
-                    </Text>
-
-                    <Text style={[styles.qty, {color: colors.text}]}>
-                      {item.quantity}
-                    </Text>
-
-                    <Text
-                      style={[
-                        styles.qtyButton,
-                        {
-                          color: colors.text,
-                          borderColor: colors.card,
-                        },
-                      ]}
-                      onPress={() =>
-                        dispatch(
-                          updateQuantity({
-                            id: item.id,
-                            quantity: item.quantity + 1,
-                          }),
-                        )
-                      }>
-                      +
+                      style={[styles.remove, {color: colors.secondaryText}]}
+                      onPress={() => dispatch(removeItem(item.id))}>
+                      ×
                     </Text>
                   </View>
-                </View>
-
-                <Text
-                  style={[styles.remove, {color: colors.secondaryText}]}
-                  onPress={() => dispatch(removeItem(item.id))}>
-                  ×
-                </Text>
-              </View>
-            ))}
+                </TouchableOpacity>
+              );
+            })}
 
             <View style={[styles.summary, {borderTopColor: colors.card}]}>
               <View style={styles.row}>
@@ -230,6 +277,18 @@ const styles = StyleSheet.create({
     fontSize: 28,
   },
 
+  detailsBox: {
+    marginTop: 14,
+    padding: 12,
+    borderRadius: 12,
+  },
+
+  detailsText: {
+    fontSize: 13,
+    lineHeight: 18,
+    fontFamily: 'PlusJakartaSans-SemiBold',
+  },
+
   summary: {
     borderTopWidth: 1,
     paddingTop: 24,
@@ -257,3 +316,4 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-SemiBold',
   },
 });
+

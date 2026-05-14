@@ -1,3 +1,4 @@
+// Fetch API is used instead of Axios to avoid adding an extra dependency
 const API_URL = 'https://dummyjson.com/products/category/womens-dresses';
 
 export type Product = {
@@ -26,3 +27,5 @@ export const fetchProducts = async (): Promise<Product[]> => {
     throw new Error('Unable to load products');
   }
 };
+
+

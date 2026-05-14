@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, {memo, useMemo, useState} from 'react';
 import {
   Text,
   Image,
@@ -27,7 +27,11 @@ const ProductCard = ({title, price, image, imageUrl, onPress}: Props) => {
   const [liked, setLiked] = useState(false);
   const {colors} = useTheme();
 
-  const imageSource = imageUrl ? {uri: imageUrl} : image;
+  const imageSource = useMemo(() => {
+    return imageUrl ? {uri: imageUrl} : image;
+  }, [imageUrl, image]);
+
+  console.log('ProductCard render:', title);
 
   return (
     <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.85}>
@@ -57,7 +61,7 @@ const ProductCard = ({title, price, image, imageUrl, onPress}: Props) => {
   );
 };
 
-export default ProductCard;
+export default memo(ProductCard);
 
 const styles = StyleSheet.create({
   card: {

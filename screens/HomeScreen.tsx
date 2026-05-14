@@ -1,4 +1,4 @@
-import React, {useEffect, useState} from 'react';
+import React, {useCallback, useEffect, useState} from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -37,23 +37,40 @@ const HomeScreen = () => {
       });
   }, []);
 
+  const handleOpenDetails = useCallback(
+    (item: Product) => {
+      navigation.navigate(SCREENS.OUTFIT_DETAILS, {
+        outfitId: item.id,
+        title: item.title,
+        price: `$${item.price}`,
+        description: item.description,
+        imageUrl: item.thumbnail,
+      });
+    },
+    [navigation],
+  );
+
+  const renderProduct = useCallback(
+    ({item}: {item: Product}) => (
+      <ProductCard
+        title={item.title}
+        price={`$${item.price}`}
+        imageUrl={item.thumbnail}
+        onPress={() => handleOpenDetails(item)}
+      />
+    ),
+    [handleOpenDetails],
+  );
+
   if (loading) {
     return (
-      <View
-        style={[
-          styles.screen,
-          {backgroundColor: colors.background},
-        ]}>
+      <View style={[styles.screen, {backgroundColor: colors.background}]}>
         <Header />
 
         <View style={styles.center}>
           <ActivityIndicator size="large" color="#1F3D2B" />
 
-          <Text
-            style={[
-              styles.message,
-              {color: colors.secondaryText},
-            ]}>
+          <Text style={[styles.message, {color: colors.secondaryText}]}>
             Loading products...
           </Text>
         </View>
@@ -63,11 +80,7 @@ const HomeScreen = () => {
 
   if (error) {
     return (
-      <View
-        style={[
-          styles.screen,
-          {backgroundColor: colors.background},
-        ]}>
+      <View style={[styles.screen, {backgroundColor: colors.background}]}>
         <Header />
 
         <View style={styles.center}>
@@ -78,11 +91,7 @@ const HomeScreen = () => {
   }
 
   return (
-    <View
-      style={[
-        styles.screen,
-        {backgroundColor: colors.background},
-      ]}>
+    <View style={[styles.screen, {backgroundColor: colors.background}]}>
       <Header />
 
       <FlatList
@@ -94,22 +103,7 @@ const HomeScreen = () => {
         ]}
         columnWrapperStyle={styles.row}
         keyExtractor={item => item.id.toString()}
-        renderItem={({item}) => (
-          <ProductCard
-            title={item.title}
-            price={`$${item.price}`}
-            imageUrl={item.thumbnail}
-            onPress={() =>
-              navigation.navigate(SCREENS.OUTFIT_DETAILS, {
-                outfitId: item.id,
-                title: item.title,
-                price: `$${item.price}`,
-                description: item.description,
-                imageUrl: item.thumbnail,
-              })
-            }
-          />
-        )}
+        renderItem={renderProduct}
       />
     </View>
   );
