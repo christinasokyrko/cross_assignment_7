@@ -5,9 +5,11 @@ import {
   StyleSheet,
   Text,
   View,
+  Alert,
 } from 'react-native';
 
 import {useNavigation} from '@react-navigation/native';
+import {useDispatch} from 'react-redux';
 
 import Header from '../components/Header';
 import ProductCard from '../components/ProductCard';
@@ -15,9 +17,11 @@ import ProductCard from '../components/ProductCard';
 import {fetchProducts, Product} from '../api/productsApi';
 import {SCREENS} from '../navigation/screens';
 import {useTheme} from '../context/ThemeContext';
+import {addItem} from '../store/cartSlice';
 
 const ExploreScreen = () => {
   const navigation = useNavigation<any>();
+  const dispatch = useDispatch();
   const {colors} = useTheme();
 
   const [products, setProducts] = useState<Product[]>([]);
@@ -50,6 +54,22 @@ const ExploreScreen = () => {
     [navigation],
   );
 
+  const handleAddToCart = useCallback(
+    (item: Product) => {
+      dispatch(
+        addItem({
+          id: item.id,
+          title: item.title,
+          price: `$${item.price}`,
+          imageUrl: item.thumbnail,
+        }),
+      );
+
+      Alert.alert('Added to cart', `${item.title} was added to your cart.`);
+    },
+    [dispatch],
+  );
+
   const renderProduct = useCallback(
     ({item}: {item: Product}) => (
       <ProductCard
@@ -57,9 +77,10 @@ const ExploreScreen = () => {
         price={`$${item.price}`}
         imageUrl={item.thumbnail}
         onPress={() => handleOpenDetails(item)}
+        onAddToCart={() => handleAddToCart(item)}
       />
     ),
-    [handleOpenDetails],
+    [handleOpenDetails, handleAddToCart],
   );
 
   if (loading) {
@@ -155,4 +176,5 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-SemiBold',
   },
 });
+
 
